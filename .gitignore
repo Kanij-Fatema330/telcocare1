@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build files
+bin/
+obj/
+
+# Local configuration and secrets
+appsettings.json
+appsettings.Development.json
+
+# Logs
+*.log
