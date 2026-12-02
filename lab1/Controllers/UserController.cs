@@ -19,46 +19,7 @@ namespace lab1.Controllers
             _passwordHasher = new PasswordHasher<User>();
         }
 
-        // Get all users
-        [HttpGet]
-        public IActionResult GetUsers()
-        {
-            var users = _context.Users
-                .Select(u => new
-                {
-                    u.Id,
-                    u.FullName,
-                    u.Email,
-                    u.PhoneNumber,
-                    u.Role,
-                    u.CreatedAt
-                })
-                .ToList();
-
-            return Ok(users);
-        }
-
-        // Get users by role
-        [HttpGet("role/{role}")]
-        public IActionResult GetUsersByRole(UserRole role)
-        {
-            var users = _context.Users
-                .Where(u => u.Role == role)
-                .Select(u => new
-                {
-                    u.Id,
-                    u.FullName,
-                    u.Email,
-                    u.PhoneNumber,
-                    u.Role,
-                    u.CreatedAt
-                })
-                .ToList();
-
-            return Ok(users);
-        }
-
-        // Register a new user
+        // 1. Register a new Customer
         [HttpPost]
         public IActionResult CreateUser(CreateUserRequest request)
         {
@@ -102,7 +63,7 @@ namespace lab1.Controllers
             });
         }
 
-        // Login
+        // 2. Login (Customer and Support Agent)
         [HttpPost("login")]
         public IActionResult Login(LoginRequest request)
         {
@@ -148,7 +109,7 @@ namespace lab1.Controllers
             });
         }
 
-        // Get currently logged-in user
+        // 3. Get currently logged-in user
         [HttpGet("me")]
         public IActionResult GetCurrentUser()
         {
@@ -162,8 +123,18 @@ namespace lab1.Controllers
                 });
             }
 
+            if (!Guid.TryParse(userId, out Guid id))
+            {
+                HttpContext.Session.Clear();
+
+                return Unauthorized(new
+                {
+                    message = "Invalid session. Please login again."
+                });
+            }
+
             var user = _context.Users
-                .Where(u => u.Id == Guid.Parse(userId))
+                .Where(u => u.Id == id)
                 .Select(u => new
                 {
                     u.Id,
@@ -187,7 +158,7 @@ namespace lab1.Controllers
             return Ok(user);
         }
 
-        // Logout
+        // 4. Logout
         [HttpPost("logout")]
         public IActionResult Logout()
         {
@@ -198,26 +169,9 @@ namespace lab1.Controllers
                 message = "Logout successful"
             });
         }
-
-        // Delete a user
-        [HttpDelete("{id}")]
-        public IActionResult DeleteUser(Guid id)
-        {
-            var user = _context.Users
-                .FirstOrDefault(u => u.Id == id);
-
-            if (user == null)
-            {
-                return NotFound();
-            }
-
-            _context.Users.Remove(user);
-            _context.SaveChanges();
-
-            return NoContent();
-        }
     }
 
+    // Registration request model
     public class CreateUserRequest
     {
         public string FullName { get; set; } = string.Empty;
@@ -226,6 +180,7 @@ namespace lab1.Controllers
         public string Password { get; set; } = string.Empty;
     }
 
+    // Login request model
     public class LoginRequest
     {
         public string Email { get; set; } = string.Empty;

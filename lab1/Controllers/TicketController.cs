@@ -108,5 +108,65 @@ namespace lab1.Controllers
 
             return Ok(ticket);
         }
+
+        // Get all tickets (Support Agent only)
+        [HttpGet("all")]
+        public async Task<IActionResult> GetAllTickets()
+        {
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (role != UserRole.SupportAgent.ToString())
+            {
+                return Unauthorized("Only Support Agents can view all tickets.");
+            }
+
+            var tickets = await _context.Tickets
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            return Ok(tickets);
+        }
+
+        // Update ticket status (Support Agent only)
+        [HttpPut("{id:guid}/status")]
+        public async Task<IActionResult> UpdateTicketStatus(
+            Guid id, UpdateTicketStatusRequest request)
+        {
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (role != UserRole.SupportAgent.ToString())
+            {
+                return Unauthorized("Only Support Agents can update tickets.");
+            }
+
+            var ticket = await _context.Tickets.FindAsync(id);
+
+            if (ticket == null)
+            {
+                return NotFound("Ticket not found.");
+            }
+
+            if (!Enum.IsDefined(typeof(TicketStatus), request.Status))
+            {
+                return BadRequest("Invalid ticket status.");
+            }
+
+            ticket.Status = request.Status;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Ticket status updated successfully.",
+                ticket.Id,
+                ticket.Status
+            });
+        }
+
+    }
+    public class UpdateTicketStatusRequest
+    {
+        public TicketStatus Status { get; set; }
     }
 }
+
